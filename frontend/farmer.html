@@ -1,0 +1,600 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Farmer Dashboard | Agricultural Intelligence Platform</title>
+
+    <link rel="stylesheet" href="css/farmer.css">
+</head>
+
+<body>
+
+    <div class="dashboard-layout">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+
+            <div class="sidebar-brand">
+                <span>🌱</span>
+                <div>
+                    <h2>AGRI INTELLIGENCE</h2>
+                    <p>FARMER PORTAL</p>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+
+                <p class="nav-heading">MAIN MENU</p>
+
+                <a href="#overview" class="nav-link active">
+                    <span>▦</span> Overview
+                </a>
+
+                <a href="#yield-prediction" class="nav-link">
+                    <span>📈</span> Yield Prediction
+                </a>
+
+                <a href="#crop-availability" class="nav-link">
+                    <span>🌾</span> Crop Availability
+                </a>
+
+                <a href="#smart-advisor" class="nav-link">
+                    <span>🧪</span> Smart Advisor
+                </a>
+
+                <a href="#crop-insights" class="nav-link">
+                    <span>📊</span> Crop Insights
+                </a>
+
+                <a href="#climate" class="nav-link">
+                    <span>🌦️</span> Weather & Rainfall
+                </a>
+
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="index.html">← Back to Home</a>
+            </div>
+
+        </aside>
+
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+
+            <!-- TOP BAR -->
+            <header class="topbar">
+
+                <div>
+                    <p class="topbar-label">AGRICULTURAL INTELLIGENCE PLATFORM</p>
+                    <h2>Farmer Dashboard</h2>
+                </div>
+
+                <div class="portal-tag">
+                    🌱 Farmer Portal
+                </div>
+
+            </header>
+
+
+            <!-- OVERVIEW -->
+            <section class="dashboard-section" id="overview">
+
+                <div class="welcome-section">
+                    <div>
+                        <p class="section-label">FARMER WORKSPACE</p>
+                        <h1>Welcome to Your Agricultural Dashboard</h1>
+                        <p>
+                            Explore crop productivity, predict yields and
+                            discover useful agricultural insights.
+                        </p>
+                    </div>
+                </div>
+
+
+                <div class="section-title">
+                    <h2>Agricultural Overview</h2>
+                    <p>General statistics from the available agricultural dataset</p>
+                </div>
+
+
+                <div class="stats-grid">
+
+                    <div class="stat-card">
+                        <div class="stat-icon">🌍</div>
+                        <p>States Covered</p>
+                        <h3 id="total-states">--</h3>
+                        <span>Dataset coverage</span>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon">📍</div>
+                        <p>Districts Covered</p>
+                        <h3 id="total-districts">--</h3>
+                        <span>Dataset coverage</span>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon">🌾</div>
+                        <p>Crops Available</p>
+                        <h3 id="total-crops">--</h3>
+                        <span>Recorded crop types</span>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon">📋</div>
+                        <p>Dataset Records</p>
+                        <h3 id="total-records">--</h3>
+                        <span>Agricultural observations</span>
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            
+<!-- YIELD PREDICTION SECTION -->
+
+<section id="yield-prediction" class="dashboard-section">
+
+    <div class="section-heading">
+        <div>
+            <span class="section-subtitle">MACHINE LEARNING</span>
+            <h2>Agricultural Yield Prediction</h2>
+            <p>
+                Enter agricultural, environmental and soil information
+                to estimate crop yield using the trained Random Forest model.
+            </p>
+        </div>
+    </div>
+
+    <div class="prediction-container">
+
+        <div class="prediction-intro">
+            <div class="prediction-icon">
+                <i data-lucide="sprout"></i>
+            </div>
+
+            <div>
+                <h3>Crop Yield Prediction</h3>
+                <p>
+                    Complete all required fields to generate your
+                    estimated agricultural yield.
+                </p>
+            </div>
+        </div>
+
+        <form id="prediction-form">
+
+            <!-- LOCATION AND CROP DETAILS -->
+
+            <div class="form-section">
+
+                <h3>
+                    <i data-lucide="map-pin"></i>
+                    Location & Crop Information
+                </h3>
+
+                <div class="prediction-form-grid">
+
+                    <div class="form-group">
+                        <label for="state">State *</label>
+                        <select id="state" required>
+                            <option value="">Select State</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="district">District *</label>
+                        <select id="district" required disabled>
+                            <option value="">Select State First</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="crop">Crop *</label>
+                        <select id="crop" required>
+                            <option value="">Select Crop</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="season">Season *</label>
+                        <select id="season" required>
+                            <option value="">Select Season</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="year">Year *</label>
+                        <input
+                            type="number"
+                            id="year"
+                            min="1966"
+                            max="2017"
+                            placeholder="Example: 2015"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="soil-type">Soil Type *</label>
+                        <select id="soil-type" required>
+                            <option value="">Select Soil Type</option>
+                        </select>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- WEATHER INFORMATION -->
+
+            <div class="form-section">
+
+                <h3>
+                    <i data-lucide="cloud-sun"></i>
+                    Weather Information
+                </h3>
+
+                <div class="prediction-form-grid">
+
+                    <div class="form-group">
+                        <label for="temperature">Temperature (°C) *</label>
+                        <input
+                            type="number"
+                            id="temperature"
+                            step="any"
+                            min="-2.84"
+                            max="29.12"
+                            placeholder="Enter temperature"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="rainfall">Rainfall (mm) *</label>
+                        <input
+                            type="number"
+                            id="rainfall"
+                            step="any"
+                            min="7"
+                            max="8409"
+                            placeholder="Enter rainfall"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="humidity">Humidity (%) *</label>
+                        <input
+                            type="number"
+                            id="humidity"
+                            step="any"
+                            min="24.6"
+                            max="83.4"
+                            placeholder="Enter humidity"
+                            required
+                        >
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- SOIL AND INPUT FACTORS -->
+
+            <div class="form-section">
+
+                <h3>
+                    <i data-lucide="layers"></i>
+                    Soil & Agricultural Inputs
+                </h3>
+
+                <div class="prediction-form-grid">
+
+                    <div class="form-group">
+                        <label for="ph">Soil pH *</label>
+                        <input
+                            type="number"
+                            id="ph"
+                            step="any"
+                            min="5.6"
+                            max="8"
+                            placeholder="Enter soil pH"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="nitrogen">Nitrogen *</label>
+                        <input
+                            type="number"
+                            id="nitrogen"
+                            step="any"
+                            min="0"
+                            max="470.97"
+                            placeholder="Enter nitrogen value"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="phosphorus">Phosphorus *</label>
+                        <input
+                            type="number"
+                            id="phosphorus"
+                            step="any"
+                            min="0"
+                            max="251.16"
+                            placeholder="Enter phosphorus value"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="potassium">Potassium *</label>
+                        <input
+                            type="number"
+                            id="potassium"
+                            step="any"
+                            min="0"
+                            max="222.54"
+                            placeholder="Enter potassium value"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="pesticide">Pesticide *</label>
+                        <input
+                            type="number"
+                            id="pesticide"
+                            step="any"
+                            min="0.09"
+                            max="0.44"
+                            placeholder="Enter dataset input value"
+                            required
+                        >
+                    </div>
+
+                </div>
+
+                <p class="input-note">
+                    Enter values in the same scale as the model's training data.
+                    These inputs are for prediction, not fertilizer or pesticide
+                    application recommendations.
+                </p>
+
+            </div>
+
+            <!-- SUBMIT -->
+
+            <div class="prediction-actions">
+
+                <button type="reset" class="reset-button">
+                    <i data-lucide="refresh-ccw"></i>
+                    Reset Form
+                </button>
+
+                <button type="submit" class="predict-button">
+                    <i data-lucide="calculator"></i>
+                    Predict Agricultural Yield
+                </button>
+
+            </div>
+
+        </form>
+
+        <!-- PREDICTION RESULT -->
+
+        <div id="prediction-result" class="prediction-result"
+             aria-live="polite" aria-atomic="true">
+
+            <div class="result-empty">
+                <i data-lucide="chart-no-axes-combined"></i>
+                <h3>Prediction Results</h3>
+                <p>
+                    Your estimated agricultural yield will appear here
+                    after submitting the form.
+                </p>
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+
+            <!-- CROP AVAILABILITY -->
+            <section class="dashboard-section" id="crop-availability">
+
+                <div class="section-title">
+                    <h2>District-Wise Crop Availability</h2>
+                    <p>Explore crops represented in your district's dataset.</p>
+                </div>
+
+                <div class="content-card">
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label for="availability-state">Select State</label>
+                            <select id="availability-state">
+                                <option value="">Loading states...</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="availability-district">Select District</label>
+                            <select id="availability-district" disabled>
+                                <option value="">Select a state first</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <button id="check-availability" class="action-button" disabled>
+                        Check Available Crops
+                    </button>
+
+                    <div id="availability-results" class="results-area">
+                        Select your state and district to explore crop records.
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            
+<!-- SMART ADVISOR -->
+<section class="dashboard-section" id="smart-advisor">
+
+    <div class="section-title">
+        <h2>Smart Fertilizer & Pesticide Advisor</h2>
+        <p>
+            Explore historical crop-specific nutrient and
+            agricultural input insights for your location.
+        </p>
+    </div>
+
+    <div class="content-card">
+
+        <div class="prediction-intro">
+            <div class="prediction-icon">🧪</div>
+            <div>
+                <h3>Crop-Specific Agricultural Insights</h3>
+                <p>
+                    Select your location and crop to explore
+                    historical agricultural input patterns.
+                </p>
+            </div>
+        </div>
+
+        <form id="smart-advisor-form">
+
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label for="advisor-state">State *</label>
+                    <select id="advisor-state" required>
+                        <option value="">Select State</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="advisor-district">District *</label>
+                    <select id="advisor-district" required disabled>
+                        <option value="">Select State First</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="advisor-crop">Crop *</label>
+                    <select id="advisor-crop" required>
+                        <option value="">Select Crop</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="advisor-season">Season *</label>
+                    <select id="advisor-season" required>
+                        <option value="">Select Season</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <button type="submit" id="get-advisor-insights"
+                    class="action-button">
+                Get Agricultural Insights
+            </button>
+
+        </form>
+
+        <div id="advisor-message" aria-live="polite"></div>
+
+        <div id="advisor-results" style="display:none;">
+
+            <div class="section-title">
+                <h3>Historical Agricultural Input Insights</h3>
+                <p id="advisor-selection"></p>
+                <p id="advisor-record-count"></p>
+            </div>
+
+            <div id="advisor-statistics" class="stats-grid"></div>
+
+            <div class="content-card">
+                <h3>Important Information</h3>
+                <p id="advisor-data-note"></p>
+            </div>
+
+            <div class="content-card">
+                <h3>🌱 Agricultural Safety Guidance</h3>
+                <ul id="advisor-safety-guidance"></ul>
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+            <!-- CROP INSIGHTS -->
+            <section class="dashboard-section" id="crop-insights">
+
+                <div class="section-title">
+                    <h2>Crop Performance Insights</h2>
+                    <p>Understand general crop productivity trends.</p>
+                </div>
+
+                <div class="content-card">
+                    <div id="crop-insights-content">
+                        Crop performance analytics will appear here.
+                    </div>
+                </div>
+
+            </section>
+
+
+            <!-- CLIMATE -->
+            <section class="dashboard-section" id="climate">
+
+                <div class="section-title">
+                    <h2>Weather & Rainfall Insights</h2>
+                    <p>Understand the role of environmental factors in crop productivity.</p>
+                </div>
+
+                <div class="content-card">
+                   <div id="weather-insights-content">
+    Weather and rainfall analytics will appear here.
+</div>
+                </div>
+
+            </section>
+
+
+            <footer class="dashboard-footer">
+                Agricultural Intelligence Platform
+                <br>
+                Agricultural Yield Prediction & Productivity Factor Analysis
+            </footer>
+
+        </main>
+
+    </div>
+
+   <script src="js/theme.js"></script>
+   <script src="js/farmer.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,163 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Future Forecasting | Agricultural Intelligence Platform</title>
+
+    <link rel="stylesheet" href="css/economist.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="js/theme.js"></script>
+</head>
+
+<body>
+
+    <header class="navbar">
+        <div class="logo">
+            <span>🌱</span>
+            <span>AGRI<span class="logo-highlight">INTELLIGENCE</span></span>
+        </div>
+
+        <nav>
+            <a href="economist.html">Dashboard</a>
+            <a href="economist-analytics.html">Analytics</a>
+            <a href="economist-factors.html">Factor Analysis</a>
+            <a href="economist-performance.html">Model Performance</a>
+            <a href="economist-forecasting.html" aria-current="page">Future Forecasting</a>
+            <a href="economist-history.html">Prediction History</a>
+            <a href="index.html">Home</a>
+        </nav>
+    </header>
+
+    <main>
+
+        <section class="page-heading">
+            <span class="eyebrow">AGRICULTURAL INTELLIGENCE PLATFORM</span>
+
+            <h1>Future Agricultural Yield Forecasting</h1>
+
+            <p>
+                Generate agricultural yield forecasts using historical
+                crop production data and machine learning models.
+            </p>
+        </section>
+
+        <section class="analytics-section">
+
+            <h2>Forecast Configuration</h2>
+
+            <p>
+                Select the agricultural region and crop combination
+                to generate a yield forecast.
+            </p>
+
+            <div class="overview-grid">
+
+                <div class="overview-card">
+                    <h3>Total Records</h3>
+                    <p id="forecastTotalRecords">Loading...</p>
+                </div>
+
+                <div class="overview-card">
+                    <h3>Available Combinations</h3>
+                    <p id="forecastCombinations">Loading...</p>
+                </div>
+
+                <div class="overview-card">
+                    <h3>Forecast Period</h3>
+                    <p id="forecastPeriod">Loading...</p>
+                </div>
+
+                <div class="overview-card">
+                    <h3>Average Yield</h3>
+                    <p id="forecastAverage">Loading...</p>
+                </div>
+
+            </div>
+
+            <div class="analytics-card">
+
+                <div class="form-group">
+                    <label for="forecastState">State</label>
+                    <select id="forecastState">
+                        <option value="">Select State</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="forecastDistrict">District</label>
+                    <select id="forecastDistrict">
+                        <option value="">Select District</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="forecastCrop">Crop</label>
+                    <select id="forecastCrop">
+                        <option value="">Select Crop</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="forecastSeason">Season</label>
+                    <select id="forecastSeason">
+                        <option value="">Select Season</option>
+                    </select>
+                </div>
+
+                <button id="generateForecastBtn" class="primary-btn">
+                    Generate Yield Forecast
+                </button>
+
+                <p id="forecastStatus" role="status">
+                    Select your forecasting options.
+                </p>
+
+            </div>
+
+        </section>
+
+        <section class="analytics-section">
+
+            <h2>Forecast Results</h2>
+
+            <p>
+                View the predicted agricultural yield for the selected
+                crop and region.
+            </p>
+
+            <div class="analytics-card forecast-table-card">
+    <h3>Year-wise Yield Forecast</h3>
+
+    <div class="forecast-table-wrapper">
+        <table class="forecast-table">
+            <thead>
+                <tr>
+                    <th>Year</th>
+                    <th>Predicted Yield (kg/ha)</th>
+                </tr>
+            </thead>
+            <tbody id="forecastTableBody">
+                <tr>
+                    <td colspan="2">Generate a forecast to view results.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+        </section>
+
+    </main>
+
+    <footer>
+        <p>AGRICULTURAL INTELLIGENCE PLATFORM</p>
+    </footer>
+
+    <script src="js/economist.js"></script>
+
+</body>
+</html>

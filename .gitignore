@@ -1,0 +1,33 @@
+# Secrets
+.env
+*.pem
+*.key
+credentials.json
+service-account.json
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Private ML models
+*.pkl
+*.joblib
+
+# Large datasets
+*.csv
+
+# Required forecasting data
+!/final_agricultural_yield_forecasts_2018_2050.csv
+
+# IDE and OS
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local database migration and testing scripts
+import_datasets_to_tidb.py
+import_datasets_to_mysql.py
+test_database_connection.py
+test_mysql.py

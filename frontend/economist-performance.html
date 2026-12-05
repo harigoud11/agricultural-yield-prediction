@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Model Performance | Agricultural Intelligence Platform</title>
+
+    <link rel="stylesheet" href="css/economist.css">
+</head>
+
+<body>
+
+    <!-- NAVIGATION BAR -->
+
+    <header class="navbar">
+
+        <div class="logo">
+            <span>🌱</span>
+            <span>AGRI<span class="logo-highlight">INTELLIGENCE</span></span>
+        </div>
+
+        <nav>
+            <a href="economist.html">Dashboard</a>
+            <a href="economist-analytics.html">Analytics</a>
+            <a href="economist-factors.html">Factor Analysis</a>
+            <a href="economist-performance.html" aria-current="page">Model Performance</a>
+            <a href="economist-forecasting.html">Future Forecasting</a>
+            <a href="economist-history.html">Prediction History</a>
+            <a href="index.html">Home</a>
+        </nav>
+
+    </header>
+
+
+    <!-- MAIN CONTENT -->
+
+    <main>
+
+        <!-- PAGE HEADING -->
+
+        <section class="page-heading">
+
+            <span class="eyebrow">ECONOMIST PORTAL</span>
+
+            <h1>Model Performance Dashboard</h1>
+
+            <p>
+                Evaluate machine learning model accuracy, compare validation
+                and unseen test performance, and understand prediction errors
+                across agricultural crops.
+            </p>
+
+        </section>
+
+
+        <!-- MODEL PERFORMANCE -->
+
+        <section class="analytics-section">
+
+            <h2>Model Evaluation Overview</h2>
+
+            <p>
+                Summary of the selected agricultural yield prediction model,
+                algorithms and prediction target.
+            </p>
+
+            <div class="analytics-card">
+
+                <div id="performance-content">
+
+                    <p>Loading model performance metrics...</p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- PERFORMANCE INTERPRETATION -->
+
+        <section class="analytics-section">
+
+            <h2>Understanding Model Performance</h2>
+
+            <p>
+                These metrics help assess how accurately the model predicts
+                agricultural yield on data it has not previously seen.
+            </p>
+
+            <div class="analytics-card">
+
+                <h3>Evaluation Metrics</h3>
+
+                <div class="performance-metric-info">
+
+                    <h4>Mean Absolute Error (MAE)</h4>
+                    <p>
+                        Measures the average absolute difference between
+                        actual and predicted yield values. Lower MAE
+                        indicates better prediction accuracy.
+                    </p>
+
+                    <h4>Root Mean Squared Error (RMSE)</h4>
+                    <p>
+                        Measures prediction error while penalizing
+                        larger errors more heavily. Lower RMSE is better.
+                    </p>
+
+                    <h4>R² Score</h4>
+                    <p>
+                        Indicates how much variation in agricultural yield
+                        is explained by the model. A value closer to 1
+                        generally indicates a better fit.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- VALIDATION AND TEST EXPLANATION -->
+
+        <section class="analytics-section">
+
+            <h2>Validation vs Unseen Test Performance</h2>
+
+            <div class="analytics-card">
+
+                <h3>Validation Performance</h3>
+
+                <p>
+                    Validation metrics are used during model development
+                    and hyperparameter tuning to help select the model.
+                </p>
+
+                <h3>Unseen Test Performance</h3>
+
+                <p>
+                    Test metrics measure performance on records kept
+                    separate from model training and validation.
+                    They provide a more realistic estimate of how the
+                    model performs on unseen agricultural data.
+                </p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- FOOTER -->
+
+    <footer>
+
+        Agricultural Intelligence Platform |
+        Agricultural Yield Prediction & Productivity Factor Analysis
+
+    </footer>
+
+
+    <!-- SCRIPTS -->
+
+    <script src="js/theme.js"></script>
+    <script src="js/economist.js"></script>
+
+</body>
+
+</html>

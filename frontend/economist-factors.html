@@ -1,0 +1,137 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Factor Analysis | Agricultural Intelligence Platform</title>
+
+    <link rel="stylesheet" href="css/economist.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<header class="navbar">
+    <div class="logo">
+        <span>🌱</span>
+        <span>AGRI<span class="logo-highlight">INTELLIGENCE</span></span>
+    </div>
+
+    <nav>
+        <a href="economist.html">Dashboard</a>
+        <a href="economist-analytics.html" aria-current="page">Analytics</a>
+        <a href="economist-factors.html">Factor Analysis</a>
+        <a href="economist-performance.html">Model Performance</a>
+        <a href="economist-forecasting.html">Future Forecasting</a>
+        <a href="economist-history.html">Prediction History</a>
+        <a href="index.html">Home</a>
+    </nav>
+</header>
+
+    <main class="page-container">
+
+        <section class="page-heading">
+            <p class="eyebrow">PRODUCTIVITY INSIGHTS</p>
+            <h1>Agricultural Factor Analysis</h1>
+            <p>
+                Analyze how geographical and agricultural factors
+                influence crop productivity.
+            </p>
+        </section>
+
+        <!-- ANALYSIS FILTERS -->
+        <section class="analytics-card">
+
+            <h2>Analysis Filters</h2>
+
+            <div class="filter-grid">
+
+                <div class="filter-group">
+                    <label for="factorState">State</label>
+                    <select id="factorState">
+                        <option value="">Select State</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="factorDistrict">District</label>
+                    <select id="factorDistrict" disabled>
+                        <option value="">Select a state first</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="factorCrop">Crop</label>
+                    <select id="factorCrop">
+                        <option value="">All Crops</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="factorSeason">Season</label>
+                    <select id="factorSeason">
+                        <option value="">All Seasons</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <button
+                type="button"
+                id="analyzeFactorsBtn"
+                class="primary-btn">
+                Analyze Productivity Factors
+            </button>
+
+            <p id="factorAnalysisStatus" role="status" aria-live="polite">
+                Loading regional options...
+            </p>
+
+        </section>
+
+        <!-- FACTOR IMPACT CHART -->
+        <section class="analytics-card">
+
+            <h2>Productivity Factor Impact</h2>
+
+            <p>
+                Understand the contribution of agricultural
+                input features to crop yield prediction.
+            </p>
+
+            <div class="chart-container">
+                <canvas id="factorImpactChart"></canvas>
+            </div>
+
+        </section>
+
+        <!-- FACTOR SUMMARY -->
+        <section class="analytics-card">
+
+            <h2>Factor Analysis Summary</h2>
+
+            <div id="factorAnalysisSummary">
+                <p>
+                    Select a state and run the analysis to view
+                    productivity factor insights.
+                </p>
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer class="footer">
+        <p>
+            Agricultural Intelligence Platform |
+            Economist Portal
+        </p>
+    </footer>
+
+    <script src="js/theme.js"></script>
+    <script src="js/economist.js"></script>
+
+</body>
+</html>

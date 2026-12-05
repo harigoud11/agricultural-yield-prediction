@@ -1,0 +1,707 @@
+
+/* =========================================
+   AGRICULTURAL INTELLIGENCE PLATFORM
+   PREMIUM SHARED DESIGN SYSTEM
+========================================= */
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap');
+
+/* =========================================
+   1. THEME VARIABLES
+========================================= */
+
+:root {
+    color-scheme: light;
+
+    --primary: #176b45;
+    --primary-dark: #10472f;
+    --primary-light: #e8f4ec;
+    --primary-hover: #21875a;
+
+    --accent: #c5a45d;
+
+    --background: #f5f8f5;
+    --surface: #ffffff;
+    --surface-secondary: #edf3ee;
+
+    --text: #1c3025;
+    --muted: #718078;
+    --border: #e2eae3;
+
+    --shadow-sm: 0 4px 14px rgba(20, 60, 35, 0.05);
+    --shadow-md: 0 12px 30px rgba(20, 60, 35, 0.09);
+    --shadow-lg: 0 20px 45px rgba(20, 60, 35, 0.13);
+
+    --radius-sm: 9px;
+    --radius-md: 15px;
+    --radius-lg: 22px;
+
+    --transition: 0.25s ease;
+}
+
+/* Dark theme support */
+
+:root[data-theme="dark"],
+body[data-theme="dark"],
+html.dark,
+body.dark {
+    color-scheme: dark;
+
+    --primary: #43b982;
+    --primary-dark: #a5e4c0;
+    --primary-light: #183b2b;
+    --primary-hover: #61d49a;
+
+    --accent: #d5b66f;
+
+    --background: #101b16;
+    --surface: #182720;
+    --surface-secondary: #20342a;
+
+    --text: #e7f0e9;
+    --muted: #a0b1a5;
+    --border: #30453a;
+
+    --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.16);
+    --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.22);
+    --shadow-lg: 0 20px 45px rgba(0, 0, 0, 0.3);
+}
+
+/* =========================================
+   2. GLOBAL RESET
+========================================= */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 90px;
+}
+
+body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--background);
+    color: var(--text);
+    line-height: 1.6;
+    transition:
+        background-color var(--transition),
+        color var(--transition);
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+button,
+a {
+    -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 3px;
+}
+
+::selection {
+    background: var(--primary);
+    color: #ffffff;
+}
+
+/* =========================================
+   3. NAVIGATION BAR
+========================================= */
+
+.navbar {
+    width: 100%;
+    min-height: 82px;
+    padding: 0 7%;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+
+    position: sticky;
+    top: 0;
+    z-index: 100;
+
+    transition: background var(--transition);
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+
+    font-family: 'Outfit', sans-serif;
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.6px;
+
+    color: var(--primary-dark);
+}
+
+.logo-icon {
+    font-size: 30px;
+}
+
+.logo-highlight {
+    color: var(--accent);
+}
+
+.navbar nav {
+    display: flex;
+    align-items: center;
+    gap: 36px;
+}
+
+.navbar nav a {
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 700;
+
+    transition: color var(--transition);
+    position: relative;
+}
+
+.navbar nav a::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: -8px;
+
+    width: 0;
+    height: 2px;
+
+    background: var(--primary);
+    transition: width var(--transition);
+}
+
+.navbar nav a:hover {
+    color: var(--primary);
+}
+
+.navbar nav a:hover::after {
+    width: 100%;
+}
+
+/* =========================================
+   4. HERO SECTION
+========================================= */
+
+.hero {
+    min-height: 600px;
+    padding: 105px 9%;
+
+    display: flex;
+    align-items: center;
+
+    background:
+        linear-gradient(
+            90deg,
+            rgba(8, 35, 23, 0.96),
+            rgba(15, 75, 43, 0.85),
+            rgba(15, 75, 43, 0.42)
+        ),
+        url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=2000&q=85');
+
+    background-size: cover;
+    background-position: center;
+
+    color: #ffffff;
+}
+
+.hero-content {
+    max-width: 850px;
+    animation: heroEnter 0.8s ease both;
+}
+
+@keyframes heroEnter {
+    from {
+        opacity: 0;
+        transform: translateY(22px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.eyebrow {
+    display: inline-block;
+
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 2.5px;
+
+    margin-bottom: 22px;
+}
+
+.hero h1 {
+    font-family: 'Outfit', sans-serif;
+    font-size: clamp(35px, 5vw, 60px);
+    line-height: 1.12;
+    font-weight: 800;
+    letter-spacing: -1.7px;
+}
+
+.hero h1 span {
+    display: block;
+    color: #c7e4b9;
+}
+
+.hero-subtitle {
+    margin-top: 24px;
+
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 3px;
+
+    color: #e1e9dc;
+}
+
+.hero-description {
+    max-width: 620px;
+    margin-top: 19px;
+
+    color: #e2eae3;
+    font-size: 16px;
+    line-height: 1.9;
+}
+
+.primary-button {
+    display: inline-block;
+    margin-top: 34px;
+    padding: 15px 29px;
+
+    background: var(--accent);
+    color: #172b1e;
+
+    font-size: 14px;
+    font-weight: 800;
+
+    border-radius: var(--radius-sm);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.16);
+
+    transition: all var(--transition);
+}
+
+.primary-button:hover {
+    background: #dfc17e;
+    transform: translateY(-3px);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+}
+
+/* =========================================
+   5. ROLE SELECTION SECTION
+========================================= */
+
+.roles-section {
+    padding: 95px 8%;
+    text-align: center;
+}
+
+.section-heading {
+    max-width: 680px;
+    margin: 0 auto 52px;
+}
+
+.section-heading .eyebrow {
+    color: var(--primary);
+}
+
+.section-heading h2,
+.about-section h2 {
+    font-family: 'Outfit', sans-serif;
+    font-size: clamp(29px, 4vw, 38px);
+    line-height: 1.2;
+    font-weight: 800;
+    color: var(--primary-dark);
+    letter-spacing: -0.8px;
+}
+
+.section-heading p {
+    margin-top: 15px;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.8;
+}
+
+.role-container {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 30px;
+
+    max-width: 1050px;
+    margin: auto;
+}
+
+.role-card {
+    position: relative;
+    overflow: hidden;
+
+    background: var(--surface);
+    padding: 43px 36px;
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+
+    text-align: left;
+
+    box-shadow: var(--shadow-sm);
+
+    transition: all var(--transition);
+}
+
+.role-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+
+    width: 100%;
+    height: 4px;
+
+    background: var(--primary);
+
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--transition);
+}
+
+.role-card:hover {
+    transform: translateY(-8px);
+    box-shadow: var(--shadow-lg);
+    border-color: var(--primary);
+}
+
+.role-card:hover::before {
+    transform: scaleX(1);
+}
+
+.role-icon {
+    width: 72px;
+    height: 72px;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    background: var(--primary-light);
+    border-radius: 17px;
+
+    font-size: 35px;
+    margin-bottom: 27px;
+}
+
+.role-card h3 {
+    font-family: 'Outfit', sans-serif;
+    font-size: 25px;
+    font-weight: 800;
+
+    color: var(--primary-dark);
+    margin-bottom: 13px;
+}
+
+.role-card p {
+    min-height: 75px;
+
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.9;
+}
+
+.role-button {
+    display: inline-block;
+    margin-top: 27px;
+    padding: 13px 23px;
+
+    background: var(--primary);
+    color: #ffffff;
+
+    border-radius: var(--radius-sm);
+
+    font-size: 13px;
+    font-weight: 800;
+
+    transition: all var(--transition);
+}
+
+.role-button:hover {
+    background: var(--primary-hover);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+.economist-card .role-icon {
+    background: #f3efe3;
+}
+
+/* =========================================
+   6. ABOUT SECTION
+========================================= */
+
+.about-section {
+    padding: 85px 10%;
+    text-align: center;
+
+    background: var(--surface-secondary);
+    transition: background var(--transition);
+}
+
+.about-section .eyebrow {
+    color: var(--primary);
+}
+
+.about-section h2 {
+    max-width: 750px;
+    margin: 0 auto;
+}
+
+.about-section p {
+    max-width: 780px;
+    margin: 22px auto 0;
+
+    color: var(--muted);
+    line-height: 1.95;
+    font-size: 15px;
+}
+
+/* =========================================
+   7. FOOTER
+========================================= */
+
+footer {
+    padding: 28px 7%;
+
+    text-align: center;
+
+    background: #10472f;
+    color: #d8e5da;
+
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+/* =========================================
+   8. THEME TRANSITIONS
+========================================= */
+
+body,
+.navbar,
+.role-card,
+.about-section {
+    transition:
+        background-color var(--transition),
+        color var(--transition),
+        border-color var(--transition),
+        box-shadow var(--transition);
+}
+
+/* =========================================
+   9. RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 900px) {
+
+    .navbar {
+        padding: 0 5%;
+    }
+
+    .navbar nav {
+        gap: 20px;
+    }
+
+    .hero {
+        padding: 85px 7%;
+    }
+
+    .roles-section {
+        padding: 75px 6%;
+    }
+}
+
+@media (max-width: 768px) {
+
+    .navbar {
+        min-height: 75px;
+        height: auto;
+
+        padding: 18px 5%;
+
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+
+    .navbar nav {
+        width: 100%;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .navbar nav a {
+        font-size: 12px;
+    }
+
+    .hero {
+        min-height: 530px;
+        padding: 75px 7%;
+    }
+
+    .hero-description {
+        font-size: 14px;
+    }
+
+    .roles-section {
+        padding: 65px 6%;
+    }
+
+    .role-container {
+        grid-template-columns: 1fr;
+        max-width: 520px;
+    }
+
+    .role-card {
+        padding: 35px 27px;
+    }
+
+    .role-card p {
+        min-height: auto;
+    }
+
+    .about-section {
+        padding: 65px 7%;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .logo {
+        font-size: 17px;
+    }
+
+    .logo-icon {
+        font-size: 25px;
+    }
+
+    .navbar nav {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        column-gap: 18px;
+        row-gap: 12px;
+    }
+
+    .navbar nav a {
+        font-size: 11px;
+    }
+
+    .hero {
+        min-height: 500px;
+    }
+
+    .hero h1 {
+        font-size: 34px;
+    }
+
+    .hero-subtitle {
+        font-size: 11px;
+        letter-spacing: 2px;
+    }
+
+    .section-heading h2,
+    .about-section h2 {
+        font-size: 28px;
+    }
+
+    .role-card {
+        padding: 30px 23px;
+    }
+}
+
+/* =========================================
+   10. ACCESSIBILITY
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+.chart-container {
+    position: relative;
+    width: 100%;
+    height: 400px;
+    min-width: 0;
+}
+
+.chart-container canvas {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+/* ==========================================
+   PREDICTION HISTORY ACTION BUTTONS
+========================================== */
+
+.history-action-btn {
+    padding: 9px 17px;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    margin: 3px;
+}
+
+.history-view-btn {
+    background: #16a34a;
+    color: #ffffff;
+}
+
+.history-view-btn:hover {
+    background: #15803d;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(22, 163, 74, 0.25);
+}
+
+.history-delete-row-btn {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.history-delete-row-btn:hover {
+    background: #dc2626;
+    color: #ffffff;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(220, 38, 38, 0.2);
+}
+
+.history-action-btn:active {
+    transform: scale(0.96);
+}

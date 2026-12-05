@@ -1,0 +1,222 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Prediction History | Agricultural Intelligence Platform</title>
+
+    <link rel="stylesheet" href="css/economist.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+    <!-- NAVIGATION BAR -->
+
+    <header class="navbar">
+
+        <div class="logo">
+            <span>🌱</span>
+            <span>AGRI<span class="logo-highlight">INTELLIGENCE</span></span>
+        </div>
+
+        <nav>
+            <a href="economist.html">Dashboard</a>
+            <a href="economist-analytics.html">Analytics</a>
+            <a href="economist-factors.html">Factor Analysis</a>
+            <a href="economist-performance.html">Model Performance</a>
+            <a href="economist-forecasting.html">Future Forecasting</a>
+            <a href="economist-history.html">Prediction History</a>
+            <a href="index.html">Home</a>
+        </nav>
+
+    </header>
+
+
+    <!-- MAIN CONTENT -->
+
+    <main>
+
+        <section class="page-heading">
+            <h1>Prediction History</h1>
+            <p>
+                View, search and manage previously generated agricultural
+                yield forecasts.
+            </p>
+        </section>
+
+
+        <!-- HISTORY OVERVIEW -->
+
+        <section class="overview-grid">
+
+            <div class="overview-card">
+                <h3>Total Predictions</h3>
+                <p id="historyTotalPredictions">0</p>
+            </div>
+
+            <div class="overview-card">
+                <h3>States Covered</h3>
+                <p id="historyTotalStates">0</p>
+            </div>
+
+            <div class="overview-card">
+                <h3>Crops Analyzed</h3>
+                <p id="historyTotalCrops">0</p>
+            </div>
+
+            <div class="overview-card">
+                <h3>Latest Prediction</h3>
+                <p id="historyLatestDate">--</p>
+            </div>
+
+        </section>
+
+
+        <!-- SEARCH AND FILTERS -->
+
+        <section class="analytics-section">
+
+            <h2>Search Prediction History</h2>
+
+            <div class="forecast-filters">
+
+                <div>
+                    <label for="historySearch">Search</label>
+                    <input
+                        type="text"
+                        id="historySearch"
+                        placeholder="Search state, district or crop..."
+                    >
+                </div>
+
+                <div>
+                    <label for="historyCropFilter">Crop</label>
+                    <select id="historyCropFilter">
+                        <option value="">All Crops</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="historyStateFilter">State</label>
+                    <select id="historyStateFilter">
+                        <option value="">All States</option>
+                    </select>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- HISTORY TABLE -->
+
+        <section class="analytics-section">
+
+            <div class="history-header">
+
+                <h2>Saved Predictions</h2>
+
+                <button
+                    type="button"
+                    id="clearHistoryBtn"
+                    class="history-delete-btn"
+                >
+                    Clear All History
+                </button>
+
+            </div>
+
+            <p id="historyStatus">
+                Loading prediction history...
+            </p>
+
+            <div class="forecast-table-wrapper">
+
+                <table class="forecast-table">
+
+                    <thead>
+                        <tr>
+                            <th>Prediction Date</th>
+                            <th>State</th>
+                            <th>District</th>
+                            <th>Crop</th>
+                            <th>Season</th>
+                            <th>Forecast Years</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="historyTableBody">
+
+                        <tr>
+                            <td colspan="7">
+                                No prediction history available.
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- SELECTED PREDICTION DETAILS -->
+
+        <section
+            class="analytics-section"
+            id="historyDetailsSection"
+            style="display: none;"
+        >
+
+            <h2>Prediction Details</h2>
+
+            <div id="historyDetails"></div>
+
+            <h3>Year-wise Yield Forecast</h3>
+
+            <div class="forecast-table-wrapper">
+
+                <table class="forecast-table">
+
+                    <thead>
+                        <tr>
+                            <th>Year</th>
+                            <th>Predicted Yield (kg/ha)</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="historyForecastTableBody"></tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- FOOTER -->
+
+    <footer>
+        Agricultural Intelligence Platform |
+        Agricultural Yield Prediction & Productivity Factor Analysis
+    </footer>
+
+
+    <!-- JAVASCRIPT -->
+
+    <script src="js/theme.js"></script>
+    <script src="js/economist.js"></script>
+
+</body>
+
+</html>
