@@ -83,6 +83,10 @@ NUMERICAL_FEATURES = [
 # 4. LOAD AGRICULTURAL DATA FROM MYSQL
 # ==========================================
 
+# ==========================================
+# 4. LOAD OPTIMIZED AGRICULTURAL DATA
+# ==========================================
+
 def load_agricultural_data():
 
     connection = get_db_connection()
@@ -91,29 +95,67 @@ def load_agricultural_data():
         query = """
             SELECT
                 Year,
-                Region,
+                State,
+                District,
                 Crop,
                 Season,
+                `Soil Type`,
+                Yield,
                 Temperature,
                 Rainfall,
                 Humidity,
-                `Soil Type`,
                 pH,
                 Nitrogen,
                 Phosphorus,
                 Potassium,
                 Fertilizer,
-                Pesticide,
-                Yield,
-                State,
-                District,
-                temp_src,
-                rain_src,
-                pest_src
+                Pesticide
             FROM agricultural_records
         """
 
         data = pd.read_sql(query, connection)
+
+        # Reduce memory used by numerical columns
+        integer_columns = ["Year"]
+
+        numerical_columns = [
+            "Yield",
+            "Temperature",
+            "Rainfall",
+            "Humidity",
+            "pH",
+            "Nitrogen",
+            "Phosphorus",
+            "Potassium",
+            "Fertilizer",
+            "Pesticide"
+        ]
+
+        for column in integer_columns:
+            data[column] = pd.to_numeric(
+                data[column],
+                errors="coerce",
+                downcast="integer"
+            )
+
+        for column in numerical_columns:
+            data[column] = pd.to_numeric(
+                data[column],
+                errors="coerce",
+                downcast="float"
+            )
+
+        # Store repeated text values efficiently
+        categorical_columns = [
+            "State",
+            "District",
+            "Crop",
+            "Season",
+            "Soil Type"
+        ]
+
+        for column in categorical_columns:
+            data[column] = data[column].astype("category")
 
         return data
 
@@ -140,39 +182,50 @@ def load_availability_data():
 
         data = pd.read_sql(query, connection)
 
+        for column in [
+            "State",
+            "District",
+            "Crop",
+            "Available_Seasons",
+            "Available_Season",
+            "Data_Quality"
+        ]:
+            data[column] = data[column].astype("category")
+
         return data
 
     finally:
         connection.close()
 
 
-# Load both datasets from MySQL
+# Load datasets
 
 feature_data = load_agricultural_data()
 
 availability_data = load_availability_data()
 
-# Create the dataset used for dropdowns and analytics
+# Reuse the same DataFrame instead of creating another copy
+indian_data = feature_data
 
-indian_data = feature_data[
-    [
-        "Year",
-        "State",
-        "District",
-        "Crop",
-        "Season",
-        "Soil Type",
-        "Yield"
-    ]
-].copy()
-
-print("INDIAN DATA COLUMNS:")
-print(indian_data.columns.tolist())
-
-print("Agricultural data loaded from MySQL!")
+print("Optimized agricultural data loaded!")
 print("Agricultural records:", len(feature_data))
 print("Availability records:", len(availability_data))
 
+print(
+    "Agricultural DataFrame memory (MB):",
+    round(
+        feature_data.memory_usage(deep=True).sum() / (1024 ** 2),
+        2
+    )
+)
+
+print(
+    "Availability DataFrame memory (MB):",
+    round(
+        availability_data.memory_usage(deep=True).sum() / (1024 ** 2),
+        2
+    )
+)
 
 # ==========================================
 # 5. BUILD DROPDOWN OPTIONS
