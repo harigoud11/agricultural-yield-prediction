@@ -15,12 +15,7 @@ from pydantic import BaseModel, Field
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-MODEL_PATH = (
-    BASE_DIR
-    / "global_model"
-    / "indian_model"
-    / "indian_two_crop_random_forest.pkl"
-)
+MODEL_PATH = BASE_DIR / "global_model" / "indian_model" / "indian_two_crop_random_forest_small_candidate.pkl"
 
 try:
     from .database import get_db_connection
@@ -665,6 +660,78 @@ def get_indian_options():
 
     return INDIAN_OPTIONS
 
+
+@app.get("/factor-analysis/options")
+def get_factor_analysis_options(
+    state: str,
+    district: str | None = None
+):
+    try:
+        # Validate selected state
+        matched_state = match_category(
+            state,
+            INDIAN_OPTIONS["states"]
+        )
+
+        if matched_state is None:
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid state selected."
+            )
+
+        # Filter records by state
+        filtered_data = indian_data[
+            indian_data["State"] == matched_state
+        ]
+
+        # Further filter by district, if selected
+        if district:
+            valid_districts = (
+                INDIAN_OPTIONS["districts"].get(
+                    matched_state, []
+                )
+            )
+
+            matched_district = match_category(
+                district,
+                valid_districts
+            )
+
+            if matched_district is None:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Invalid district selected."
+                )
+
+            filtered_data = filtered_data[
+                filtered_data["District"] == matched_district
+            ]
+
+        return {
+            "state": matched_state,
+            "district": district or "All Districts",
+            "crops": sorted(
+                filtered_data["Crop"]
+                .dropna()
+                .unique()
+                .tolist()
+            ),
+            "seasons": sorted(
+                filtered_data["Season"]
+                .dropna()
+                .unique()
+                .tolist()
+            )
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=str(error)
+        )
 
 # ==========================================
 # 14. AGRICULTURAL YIELD PREDICTION

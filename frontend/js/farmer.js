@@ -855,148 +855,63 @@ function initializeSmartAdvisor() {
 // 8. DISPLAY SMART ADVISOR INSIGHTS
 // ============================================
 
+
 function displayAdvisorInsights(data) {
 
-    const results =
-        document.getElementById("advisor-results");
+    const results = document.getElementById("advisor-results");
+    const selection = document.getElementById("advisor-selection");
+    const recordCount = document.getElementById("advisor-record-count");
+    const statistics = document.getElementById("advisor-statistics");
+    const dataNote = document.getElementById("advisor-data-note");
+    const safetyGuidance = document.getElementById("advisor-safety-guidance");
 
-    const selection =
-        document.getElementById("advisor-selection");
+    if (!results || !statistics) return;
 
-    const recordCount =
-        document.getElementById("advisor-record-count");
-
-    const statistics =
-        document.getElementById("advisor-statistics");
-
-    const dataNote =
-        document.getElementById("advisor-data-note");
-
-    const safetyGuidance =
-        document.getElementById("advisor-safety-guidance");
-
-    if (!results || !statistics) {
-        console.error("Smart Advisor result elements not found.");
-        return;
-    }
-
-    // Selected location and crop
-    if (selection) {
-
-        selection.textContent =
-            `${data.state}, ${data.district} | ${data.crop} | ${data.season}`;
-
-    }
+    // Location and crop
+    selection.textContent =
+        `${data.location.state}, ${data.location.district} | ${data.crop} | ${data.season}`;
 
     // Historical records
-    if (recordCount) {
+    recordCount.textContent =
+        `Historical Records: ${Number(data.historical_records).toLocaleString("en-IN")}`;
 
-        recordCount.textContent =
-            `Historical Records: ${Number(data.historical_records || 0).toLocaleString("en-IN")}`;
+    // Historical statistics
+    const metrics = ["Nitrogen", "Phosphorus", "Potassium", "Fertilizer", "Pesticide"];
 
-    }
+    const format = value =>
+        Number(value).toLocaleString("en-IN", {
+            maximumFractionDigits: 2
+        });
 
-    // Statistics
-    const metrics = [
-        {
-            key: "Nitrogen",
-            label: "Nitrogen"
-        },
-        {
-            key: "Phosphorus",
-            label: "Phosphorus"
-        },
-        {
-            key: "Potassium",
-            label: "Potassium"
-        },
-        {
-            key: "Fertilizer",
-            label: "Fertilizer"
-        },
-        {
-            key: "Pesticide",
-            label: "Pesticide"
-        }
-    ];
+    statistics.innerHTML = metrics.map(name => {
 
-    statistics.innerHTML = metrics.map(metric => {
-
-        const item =
-            data.statistics?.[metric.key] || {};
-
-        const format = value =>
-            Number.isFinite(Number(value))
-                ? Number(value).toLocaleString("en-IN", {
-                    maximumFractionDigits: 2
-                })
-                : "N/A";
+        const item = data.historical_insights[name];
 
         return `
-
             <div class="stat-card">
-
-                <h3>${metric.label}</h3>
-
-                <p>
-                    <span>Average</span>
-                    <strong>${format(item.average)}</strong>
-                </p>
-
-                <p>
-                    <span>Median</span>
-                    <strong>${format(item.median)}</strong>
-                </p>
-
-                <p>
-                    <span>Minimum</span>
-                    <strong>${format(item.min)}</strong>
-                </p>
-
-                <p>
-                    <span>Maximum</span>
-                    <strong>${format(item.max)}</strong>
-                </p>
-
+                <h3>${name}</h3>
+                <p><span>Average</span><strong>${format(item.average)}</strong></p>
+                <p><span>Median</span><strong>${format(item.median)}</strong></p>
+                <p><span>Minimum</span><strong>${format(item.minimum)}</strong></p>
+                <p><span>Maximum</span><strong>${format(item.maximum)}</strong></p>
             </div>
-
         `;
 
     }).join("");
 
     // Dataset note
-    if (dataNote) {
-
-        dataNote.textContent =
-            data.data_note ||
-            "Values represent historical dataset observations.";
-
-    }
+    dataNote.textContent = data.data_note;
 
     // Safety guidance
-    if (safetyGuidance) {
+    safetyGuidance.innerHTML = "";
 
-        const guidance =
-            Array.isArray(data.safety_guidance)
-                ? data.safety_guidance
-                : [];
-
-        safetyGuidance.innerHTML = "";
-
-        guidance.forEach(item => {
-
-            const li = document.createElement("li");
-
-            li.textContent = item;
-
-            safetyGuidance.appendChild(li);
-
-        });
-
-    }
+    data.safety_guidance.forEach(item => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        safetyGuidance.appendChild(li);
+    });
 
     results.style.display = "block";
-
 }
 
 
