@@ -8,7 +8,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-
+from sklearn.inspection import permutation_importance
 # ==========================================
 # 1. PROJECT PATHS AND DATABASE CONNECTION
 # ==========================================
@@ -1366,6 +1366,442 @@ def get_factor_analysis_options(
         )
 
     finally:
+        if cursor:
+            cursor.close()
+
+        if connection:
+            connection.close()
+
+
+
+# ==========================================
+# 19A. ECONOMIST: PRODUCTIVITY FACTOR ANALYSIS
+# REGIONAL PERMUTATION IMPORTANCE
+# ==========================================
+
+@app.get("/analytics/productivity-factor-analysis")
+def productivity_factor_analysis(
+    state: str,
+    district: str | None = None,
+    crop: str | None = None,
+    season: str | None = None
+):
+
+    connection = None
+    cursor = None
+
+    SAMPLE_LIMIT = 120
+    MINIMUM_SAMPLES = 10
+    REPEATS = 3
+
+    try:
+
+        # ----------------------------------
+        # STEP 1: VALIDATE FILTERS
+        # ----------------------------------
+
+        matched_state = match_category(
+            state,
+            INDIAN_OPTIONS["states"]
+        )
+
+        if matched_state is None:
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid State selected."
+            )
+
+        matched_district = None
+
+        if district:
+            valid_districts = (
+                INDIAN_OPTIONS["districts"].get(
+                    matched_state, []
+                )
+            )
+
+            matched_district = match_category(
+                district,
+                valid_districts
+            )
+
+            if matched_district is None:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Invalid District selected."
+                )
+
+        matched_crop = None
+
+        if crop:
+            matched_crop = match_category(
+                crop,
+                INDIAN_OPTIONS["crops"]
+            )
+
+            if matched_crop is None:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Invalid Crop selected."
+                )
+
+        matched_season = None
+
+        if season:
+            matched_season = match_category(
+                season,
+                INDIAN_OPTIONS["seasons"]
+            )
+
+            if matched_season is None:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Invalid Season selected."
+                )
+
+        # ----------------------------------
+        # STEP 2: BUILD DATABASE FILTERS
+        # ----------------------------------
+
+        conditions = [
+            "`State` = %s",
+            "`Yield` IS NOT NULL"
+        ]
+
+        parameters = [matched_state]
+
+        if matched_district:
+            conditions.append("`District` = %s")
+            parameters.append(matched_district)
+
+        if matched_crop:
+            conditions.append("`Crop` = %s")
+            parameters.append(matched_crop)
+
+        if matched_season:
+            conditions.append("`Season` = %s")
+            parameters.append(matched_season)
+
+        # Exclude incomplete model inputs.
+        for feature in MODEL_FEATURES:
+            conditions.append(f"`{feature}` IS NOT NULL")
+
+        base_where = " AND ".join(conditions)
+
+        # ----------------------------------
+        # STEP 3: CONNECT TO DATABASE
+        # ----------------------------------
+
+        connection = get_db_connection()
+
+        cursor = connection.cursor(dictionary=True)
+
+        cursor.execute(
+            f"""
+            SELECT COUNT(*) AS total
+            FROM agricultural_records
+            WHERE {base_where}
+            """,
+            tuple(parameters)
+        )
+
+        records_matched = int(
+            cursor.fetchone()["total"]
+        )
+
+        if records_matched == 0:
+            raise HTTPException(
+                status_code=404,
+                detail="No historical records found for these filters."
+            )
+
+        # ----------------------------------
+        # STEP 4: PREPARE MODEL GROUPS
+        # ----------------------------------
+
+        model_groups = [
+
+            (
+                "Sugarcane Random Forest",
+                sugarcane_model,
+                True
+            ),
+
+            (
+                "Other Crops Random Forest",
+                other_crops_model,
+                False
+            )
+        ]
+
+        feature_totals = np.zeros(
+            len(MODEL_FEATURES),
+            dtype=float
+        )
+
+        std_totals = np.zeros(
+            len(MODEL_FEATURES),
+            dtype=float
+        )
+
+        total_weight = 0
+        records_analyzed = 0
+
+        model_sample_counts = {}
+
+        # ----------------------------------
+        # STEP 5: ANALYZE EACH MODEL
+        # ----------------------------------
+
+        selected_columns = ", ".join(
+            f"`{feature}`"
+            for feature in MODEL_FEATURES
+        )
+
+        for model_name, selected_model, is_sugarcane in model_groups:
+
+            group_conditions = list(conditions)
+            group_parameters = list(parameters)
+
+            if is_sugarcane:
+
+                group_conditions.append("`Crop` = %s")
+                group_parameters.append(SUGARCANE_CROP)
+
+            else:
+
+                group_conditions.append("`Crop` <> %s")
+                group_parameters.append(SUGARCANE_CROP)
+
+            group_where = " AND ".join(group_conditions)
+
+            query = f"""
+                SELECT
+                    {selected_columns},
+                    `Yield`
+                FROM agricultural_records
+                WHERE {group_where}
+                ORDER BY RAND()
+                LIMIT %s
+            """
+
+            cursor.execute(
+                query,
+                tuple(group_parameters + [SAMPLE_LIMIT])
+            )
+
+            rows = cursor.fetchall()
+
+            sample = pd.DataFrame(rows)
+
+            # ----------------------------------
+            # Skip groups with insufficient data
+            # ----------------------------------
+
+            if len(sample) < MINIMUM_SAMPLES:
+
+                model_sample_counts[model_name] = 0
+                continue
+
+            # ----------------------------------
+            # Prepare numerical columns
+            # ----------------------------------
+
+            for feature in [
+                "Year",
+                *NUMERICAL_FEATURES
+            ]:
+
+                sample[feature] = pd.to_numeric(
+                    sample[feature],
+                    errors="coerce"
+                )
+
+            sample["Yield"] = pd.to_numeric(
+                sample["Yield"],
+                errors="coerce"
+            )
+
+            sample = sample.dropna(
+                subset=MODEL_FEATURES + ["Yield"]
+            )
+
+            if len(sample) < MINIMUM_SAMPLES:
+
+                model_sample_counts[model_name] = 0
+                continue
+
+            X = sample[MODEL_FEATURES]
+
+            y = sample["Yield"]
+
+            # ----------------------------------
+            # REAL PERMUTATION IMPORTANCE
+            # ----------------------------------
+
+            result = permutation_importance(
+
+                selected_model,
+
+                X,
+
+                y,
+
+                scoring="neg_mean_absolute_error",
+
+                n_repeats=REPEATS,
+
+                random_state=42,
+
+                n_jobs=1
+            )
+
+            weight = len(sample)
+
+            feature_totals += (
+                result.importances_mean * weight
+            )
+
+            std_totals += (
+                result.importances_std * weight
+            )
+
+            total_weight += weight
+
+            records_analyzed += weight
+
+            model_sample_counts[model_name] = weight
+
+        # ----------------------------------
+        # STEP 6: CHECK ANALYSIS RESULTS
+        # ----------------------------------
+
+        if total_weight == 0:
+
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "Not enough valid historical records "
+                    "to perform factor analysis."
+                )
+            )
+
+        # ----------------------------------
+        # STEP 7: COMBINE MODEL IMPORTANCE
+        # ----------------------------------
+
+        average_importance = (
+            feature_totals / total_weight
+        )
+
+        average_std = (
+            std_totals / total_weight
+        )
+
+        feature_impacts = [
+
+            {
+                "feature": feature,
+
+                "permutation_importance": round(
+                    float(importance),
+                    2
+                ),
+
+                "importance_std": round(
+                    float(std),
+                    2
+                )
+            }
+
+            for feature, importance, std in zip(
+                MODEL_FEATURES,
+                average_importance,
+                average_std
+            )
+        ]
+
+        # ----------------------------------
+        # STEP 8: RETURN RESULTS
+        # ----------------------------------
+
+        return {
+
+            "success": True,
+
+            "location": {
+
+                "state": matched_state,
+
+                "district": (
+                    matched_district
+                    if matched_district
+                    else "All Districts"
+                )
+            },
+
+            "filters": {
+
+                "crop": (
+                    matched_crop
+                    if matched_crop
+                    else "All Crops"
+                ),
+
+                "season": (
+                    matched_season
+                    if matched_season
+                    else "All Seasons"
+                )
+            },
+
+            "records_matched": records_matched,
+
+            "records_analyzed": records_analyzed,
+
+            "analysis_type": (
+                "Regional permutation importance "
+                "(MAE increase)"
+            ),
+
+            "model_sample_counts": model_sample_counts,
+
+            "feature_impacts": feature_impacts,
+
+            "interpretation": {
+
+                "positive_value": (
+                    "A positive value means shuffling that "
+                    "factor increased the model's mean "
+                    "absolute prediction error. Larger "
+                    "values indicate greater model reliance "
+                    "in the analyzed sample."
+                ),
+
+                "warning": (
+                    "This is a model-reliance diagnostic, "
+                    "not proof of cause or a guarantee of "
+                    "future yield. Results depend on the "
+                    "selected region and sampled records. "
+                    "Historical records may overlap model "
+                    "training data."
+                )
+            }
+        }
+
+    except HTTPException:
+
+        raise
+
+    except Exception as error:
+
+        raise HTTPException(
+            status_code=500,
+            detail=f"Factor analysis failed: {str(error)}"
+        )
+
+    finally:
+
         if cursor:
             cursor.close()
 
