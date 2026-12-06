@@ -80,93 +80,11 @@ NUMERICAL_FEATURES = [
 
 
 # ==========================================
-# 4. LOAD AGRICULTURAL DATA FROM MYSQL
+# 4. LOAD SMALL CROP AVAILABILITY DATA
 # ==========================================
-
-# ==========================================
-# 4. LOAD OPTIMIZED AGRICULTURAL DATA
-# ==========================================
-
-def load_agricultural_data():
-
-    connection = get_db_connection()
-
-    try:
-        query = """
-            SELECT
-                Year,
-                State,
-                District,
-                Crop,
-                Season,
-                `Soil Type`,
-                Yield,
-                Temperature,
-                Rainfall,
-                Humidity,
-                pH,
-                Nitrogen,
-                Phosphorus,
-                Potassium,
-                Fertilizer,
-                Pesticide
-            FROM agricultural_records
-        """
-
-        data = pd.read_sql(query, connection)
-
-        # Reduce memory used by numerical columns
-        integer_columns = ["Year"]
-
-        numerical_columns = [
-            "Yield",
-            "Temperature",
-            "Rainfall",
-            "Humidity",
-            "pH",
-            "Nitrogen",
-            "Phosphorus",
-            "Potassium",
-            "Fertilizer",
-            "Pesticide"
-        ]
-
-        for column in integer_columns:
-            data[column] = pd.to_numeric(
-                data[column],
-                errors="coerce",
-                downcast="integer"
-            )
-
-        for column in numerical_columns:
-            data[column] = pd.to_numeric(
-                data[column],
-                errors="coerce",
-                downcast="float"
-            )
-
-        # Store repeated text values efficiently
-        categorical_columns = [
-            "State",
-            "District",
-            "Crop",
-            "Season",
-            "Soil Type"
-        ]
-
-        for column in categorical_columns:
-            data[column] = data[column].astype("category")
-
-        return data
-
-    finally:
-        connection.close()
-
 
 def load_availability_data():
-
     connection = get_db_connection()
-
     try:
         query = """
             SELECT
@@ -179,7 +97,6 @@ def load_availability_data():
                 Data_Quality
             FROM district_crop_availability
         """
-
         data = pd.read_sql(query, connection)
 
         for column in [
@@ -193,103 +110,21 @@ def load_availability_data():
             data[column] = data[column].astype("category")
 
         return data
-
     finally:
         connection.close()
 
 
-# Load datasets
-
-feature_data = load_agricultural_data()
-
+# This table contains only 5,329 rows; the full agricultural
+# records table is queried only when an endpoint needs its data.
 availability_data = load_availability_data()
 
-# Reuse the same DataFrame instead of creating another copy
-indian_data = feature_data
+print("Crop availability data loaded:", len(availability_data))
 
-print("Optimized agricultural data loaded!")
-print("Agricultural records:", len(feature_data))
-print("Availability records:", len(availability_data))
-
-print(
-    "Agricultural DataFrame memory (MB):",
-    round(
-        feature_data.memory_usage(deep=True).sum() / (1024 ** 2),
-        2
-    )
-)
-
-print(
-    "Availability DataFrame memory (MB):",
-    round(
-        availability_data.memory_usage(deep=True).sum() / (1024 ** 2),
-        2
-    )
-)
 
 # ==========================================
-# 5. BUILD DROPDOWN OPTIONS
+# 5. DROPDOWN OPTIONS
+# Generated later using small SQL DISTINCT queries.
 # ==========================================
-
-INDIAN_OPTIONS = {
-
-    "states": sorted(
-        indian_data["State"]
-        .dropna()
-        .unique()
-        .tolist()
-    ),
-
-    "districts": {
-        state: sorted(
-            group["District"]
-            .dropna()
-            .unique()
-            .tolist()
-        )
-        for state, group in indian_data.groupby("State")
-    },
-
-    "crops": sorted(
-        indian_data["Crop"]
-        .dropna()
-        .unique()
-        .tolist()
-    ),
-
-    "seasons": sorted(
-        indian_data["Season"]
-        .dropna()
-        .unique()
-        .tolist()
-    ),
-
-    "soil_types": sorted(
-        indian_data["Soil Type"]
-        .dropna()
-        .unique()
-        .tolist()
-    ),
-
-    "soil_types_by_district": {
-        state: {
-            district: sorted(
-                district_group["Soil Type"]
-                .dropna()
-                .unique()
-                .tolist()
-            )
-            for district, district_group in
-            state_group.groupby("District")
-        }
-        for state, state_group in
-        indian_data.groupby("State")
-    }
-}
-
-print("Dropdown options generated successfully!")
-print("Total states:", len(INDIAN_OPTIONS["states"]))
-print("Total crops:", len(INDIAN_OPTIONS["crops"]))
 
 
 # ==========================================
@@ -320,8 +155,6 @@ def estimate_missing_features(
     provided_features
 ):
 
-    # Identify numerical values not supplied by the farmer
-
     missing_features = [
         column
         for column in NUMERICAL_FEATURES
@@ -331,83 +164,124 @@ def estimate_missing_features(
     estimated_features = {}
     auto_filled_features = {}
 
-    # If the farmer supplied every numerical value,
-    # no historical estimation is required.
-
     if not missing_features:
-
         return (
             provided_features.copy(),
             {},
             "All numerical inputs provided by farmer"
         )
 
-    # First preference:
-    # Same state + district + crop + season
-
-    historical_data = feature_data[
-        (feature_data["State"] == state) &
-        (feature_data["District"] == district) &
-        (feature_data["Crop"] == crop) &
-        (feature_data["Season"] == season)
+    # Preserve the original fallback priority
+    fallback_options = [
+        (
+            "State + District + Crop + Season",
+            "WHERE State = %s AND District = %s AND Crop = %s AND Season = %s",
+            (state, district, crop, season)
+        ),
+        (
+            "Crop + Season",
+            "WHERE Crop = %s AND Season = %s",
+            (crop, season)
+        ),
+        (
+            "Crop",
+            "WHERE Crop = %s",
+            (crop,)
+        ),
+        (
+            "Overall historical dataset",
+            "",
+            ()
+        )
     ]
 
-    fallback_level = (
-        "State + District + Crop + Season"
-    )
+    connection = get_db_connection()
+    cursor = connection.cursor()
 
-    # Second preference:
-    # Same crop + season
+    try:
 
-    if historical_data.empty:
+        historical_filter = None
+        fallback_level = None
 
-        historical_data = feature_data[
-            (feature_data["Crop"] == crop) &
-            (feature_data["Season"] == season)
-        ]
+        # Find the first fallback level containing records
+        for level, where_clause, params in fallback_options:
 
-        fallback_level = "Crop + Season"
+            query = f"""
+                SELECT 1
+                FROM agricultural_records
+                {where_clause}
+                LIMIT 1
+            """
 
-    # Third preference:
-    # Same crop
+            cursor.execute(query, params)
 
-    if historical_data.empty:
+            if cursor.fetchone() is not None:
 
-        historical_data = feature_data[
-            feature_data["Crop"] == crop
-        ]
+                historical_filter = (where_clause, params)
+                fallback_level = level
+                break
 
-        fallback_level = "Crop"
+        if historical_filter is None:
+            raise ValueError(
+                "No historical agricultural records available."
+            )
 
-    # Final preference:
-    # Overall historical dataset
+        where_clause, params = historical_filter
 
-    if historical_data.empty:
+        # Estimate only missing numerical features
+        for column in NUMERICAL_FEATURES:
 
-        historical_data = feature_data
+            farmer_value = provided_features.get(column)
 
-        fallback_level = "Overall historical dataset"
+            if farmer_value is not None:
 
-    # Fill each numerical feature separately
+                estimated_features[column] = farmer_value
+                continue
 
-    for column in NUMERICAL_FEATURES:
+            # Calculate the exact median in the database
+            # without downloading the entire dataset.
 
-        farmer_value = provided_features.get(column)
+            median_query = f"""
+                SELECT AVG(median_value)
+                FROM (
+                    SELECT
+                        `{column}` AS median_value,
+                        ROW_NUMBER() OVER (
+                            ORDER BY `{column}`
+                        ) AS row_num,
+                        COUNT(*) OVER () AS total_rows
+                    FROM agricultural_records
+                    {where_clause}
+                    AND `{column}` IS NOT NULL
+                ) AS ranked_data
+                WHERE row_num IN (
+                    FLOOR((total_rows + 1) / 2),
+                    FLOOR((total_rows + 2) / 2)
+                )
+            """ if where_clause else f"""
+                SELECT AVG(median_value)
+                FROM (
+                    SELECT
+                        `{column}` AS median_value,
+                        ROW_NUMBER() OVER (
+                            ORDER BY `{column}`
+                        ) AS row_num,
+                        COUNT(*) OVER () AS total_rows
+                    FROM agricultural_records
+                    WHERE `{column}` IS NOT NULL
+                ) AS ranked_data
+                WHERE row_num IN (
+                    FLOOR((total_rows + 1) / 2),
+                    FLOOR((total_rows + 2) / 2)
+                )
+            """
 
-        # Use the farmer's value whenever supplied
+            cursor.execute(median_query, params)
+            result = cursor.fetchone()
 
-        if farmer_value is not None:
+            median_value = result[0] if result else None
 
-            estimated_features[column] = farmer_value
-
-        else:
-
-            median_value = pd.to_numeric(
-                historical_data[column],
-                errors="coerce"
-            ).median()
-
-            if pd.isna(median_value):
+            if median_value is None:
 
                 raise ValueError(
                     f"Historical value unavailable for {column}"
@@ -422,12 +296,15 @@ def estimate_missing_features(
                 2
             )
 
-    return (
-        estimated_features,
-        auto_filled_features,
-        fallback_level
-    )
+        return (
+            estimated_features,
+            auto_filled_features,
+            fallback_level
+        )
 
+    finally:
+        cursor.close()
+        connection.close()
 
 # ==========================================
 # 8. CREATE FASTAPI APPLICATION
@@ -708,83 +585,121 @@ def get_model_performance():
 # 13. INDIAN DROPDOWN OPTIONS
 # ==========================================
 
-@app.get("/indian-options")
-def get_indian_options():
+# ==========================================
+# 5. BUILD DROPDOWN OPTIONS USING SQL
+# ==========================================
 
-    return INDIAN_OPTIONS
+def load_indian_options():
 
+    connection = get_db_connection()
+    cursor = connection.cursor()
 
-@app.get("/factor-analysis/options")
-def get_factor_analysis_options(
-    state: str,
-    district: str | None = None
-):
     try:
-        # Validate selected state
-        matched_state = match_category(
-            state,
-            INDIAN_OPTIONS["states"]
-        )
 
-        if matched_state is None:
-            raise HTTPException(
-                status_code=400,
-                detail="Invalid state selected."
+        # Get all states
+        cursor.execute("""
+            SELECT DISTINCT State
+            FROM agricultural_records
+            WHERE State IS NOT NULL
+            ORDER BY State
+        """)
+
+        states = [row[0] for row in cursor.fetchall()]
+
+        # Get districts grouped by state
+        cursor.execute("""
+            SELECT DISTINCT State, District
+            FROM agricultural_records
+            WHERE State IS NOT NULL
+              AND District IS NOT NULL
+            ORDER BY State, District
+        """)
+
+        district_rows = cursor.fetchall()
+
+        districts = {}
+
+        for state, district in district_rows:
+            districts.setdefault(state, []).append(district)
+
+        # Get all crops
+        cursor.execute("""
+            SELECT DISTINCT Crop
+            FROM agricultural_records
+            WHERE Crop IS NOT NULL
+            ORDER BY Crop
+        """)
+
+        crops = [row[0] for row in cursor.fetchall()]
+
+        # Get all seasons
+        cursor.execute("""
+            SELECT DISTINCT Season
+            FROM agricultural_records
+            WHERE Season IS NOT NULL
+            ORDER BY Season
+        """)
+
+        seasons = [row[0] for row in cursor.fetchall()]
+
+        # Get all soil types
+        cursor.execute("""
+            SELECT DISTINCT `Soil Type`
+            FROM agricultural_records
+            WHERE `Soil Type` IS NOT NULL
+            ORDER BY `Soil Type`
+        """)
+
+        soil_types = [row[0] for row in cursor.fetchall()]
+
+        # Get soil types grouped by state and district
+        cursor.execute("""
+            SELECT DISTINCT State, District, `Soil Type`
+            FROM agricultural_records
+            WHERE State IS NOT NULL
+              AND District IS NOT NULL
+              AND `Soil Type` IS NOT NULL
+            ORDER BY State, District, `Soil Type`
+        """)
+
+        soil_rows = cursor.fetchall()
+
+        soil_types_by_district = {}
+
+        for state, district, soil_type in soil_rows:
+
+            soil_types_by_district.setdefault(
+                state, {}
             )
 
-        # Filter records by state
-        filtered_data = indian_data[
-            indian_data["State"] == matched_state
-        ]
-
-        # Further filter by district, if selected
-        if district:
-            valid_districts = (
-                INDIAN_OPTIONS["districts"].get(
-                    matched_state, []
-                )
+            soil_types_by_district[state].setdefault(
+                district, []
             )
 
-            matched_district = match_category(
-                district,
-                valid_districts
+            soil_types_by_district[state][district].append(
+                soil_type
             )
-
-            if matched_district is None:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Invalid district selected."
-                )
-
-            filtered_data = filtered_data[
-                filtered_data["District"] == matched_district
-            ]
 
         return {
-            "state": matched_state,
-            "district": district or "All Districts",
-            "crops": sorted(
-                filtered_data["Crop"]
-                .dropna()
-                .unique()
-                .tolist()
-            ),
-            "seasons": sorted(
-                filtered_data["Season"]
-                .dropna()
-                .unique()
-                .tolist()
-            )
+            "states": states,
+            "districts": districts,
+            "crops": crops,
+            "seasons": seasons,
+            "soil_types": soil_types,
+            "soil_types_by_district": soil_types_by_district
         }
 
-    except HTTPException:
-        raise
+    finally:
+        cursor.close()
+        connection.close()
 
-    except Exception as error:
-        raise HTTPException(
-            status_code=500,
-            detail=str(error)
-        )
+
+# Generate dropdown options using small DISTINCT queries
+INDIAN_OPTIONS = load_indian_options()
+
+print("SQL-based dropdown options generated successfully!")
+print("Total states:", len(INDIAN_OPTIONS["states"]))
+print("Total crops:", len(INDIAN_OPTIONS["crops"]))
 
 # ==========================================
 # 14. AGRICULTURAL YIELD PREDICTION
@@ -1078,40 +993,53 @@ def predict_yield(data: PredictionInput):
 @app.get("/analytics/overview")
 def analytics_overview():
 
+    connection = None
+    cursor = None
+
     try:
+
+        connection = get_db_connection()
+        cursor = connection.cursor()
+
+        query = """
+            SELECT
+                COUNT(*) AS total_records,
+                COUNT(DISTINCT State) AS total_states,
+                COUNT(DISTINCT District) AS total_districts,
+                COUNT(DISTINCT Crop) AS total_crops,
+                COUNT(DISTINCT Season) AS total_seasons,
+                MIN(Year) AS starting_year,
+                MAX(Year) AS latest_year
+            FROM agricultural_records
+        """
+
+        cursor.execute(query)
+        result = cursor.fetchone()
+
         return {
-            "total_records": int(len(indian_data)),
-
-            "total_states": int(
-                indian_data["State"].nunique()
-            ),
-
-            "total_districts": int(
-                indian_data["District"].nunique()
-            ),
-
-            "total_crops": int(
-                indian_data["Crop"].nunique()
-            ),
-
-            "total_seasons": int(
-                indian_data["Season"].nunique()
-            ),
-
-            "starting_year": int(
-                indian_data["Year"].min()
-            ),
-
-            "latest_year": int(
-                indian_data["Year"].max()
-            )
+            "total_records": int(result[0]),
+            "total_states": int(result[1]),
+            "total_districts": int(result[2]),
+            "total_crops": int(result[3]),
+            "total_seasons": int(result[4]),
+            "starting_year": int(result[5]),
+            "latest_year": int(result[6])
         }
 
     except Exception as error:
+
         raise HTTPException(
             status_code=500,
             detail=str(error)
         )
+
+    finally:
+
+        if cursor:
+            cursor.close()
+
+        if connection:
+            connection.close()
 
 
 # ==========================================
@@ -1121,29 +1049,42 @@ def analytics_overview():
 @app.get("/analytics/crop-performance")
 def crop_performance():
 
+    connection = None
+    cursor = None
+
     try:
 
-        crop_stats = (
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
 
-            indian_data.groupby("Crop")["Yield"]
+        query = """
+            SELECT
+                Crop,
+                COUNT(Yield) AS records,
+                ROUND(AVG(Yield), 2) AS average_yield,
+                ROUND(MIN(Yield), 2) AS minimum_yield,
+                ROUND(MAX(Yield), 2) AS maximum_yield
+            FROM agricultural_records
+            WHERE Crop IS NOT NULL
+            GROUP BY Crop
+            ORDER BY Crop
+        """
 
-            .agg(
-                records="count",
-                average_yield="mean",
-                minimum_yield="min",
-                maximum_yield="max"
-            )
+        cursor.execute(query)
 
-            .reset_index()
-        )
-
-        crop_stats = crop_stats.round(2)
+        crop_stats = cursor.fetchall()
 
         return {
-
-            "crop_performance": crop_stats.to_dict(
-                orient="records"
-            )
+            "crop_performance": [
+                {
+                    "Crop": row["Crop"],
+                    "records": int(row["records"]),
+                    "average_yield": float(row["average_yield"]),
+                    "minimum_yield": float(row["minimum_yield"]),
+                    "maximum_yield": float(row["maximum_yield"])
+                }
+                for row in crop_stats
+            ]
         }
 
     except Exception as error:
@@ -1153,6 +1094,13 @@ def crop_performance():
             detail=str(error)
         )
 
+    finally:
+
+        if cursor:
+            cursor.close()
+
+        if connection:
+            connection.close()
 
 # ==========================================
 # 17. ANALYTICS: STATE PERFORMANCE
@@ -1161,48 +1109,67 @@ def crop_performance():
 @app.get("/analytics/state-performance")
 def state_performance(crop: str = None):
 
+    connection = None
+    cursor = None
+
     try:
 
-        analysis_data = indian_data.copy()
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
 
         if crop:
 
-            analysis_data = analysis_data[
-                analysis_data["Crop"].str.casefold()
-                == crop.casefold()
-            ]
+            query = """
+                SELECT
+                    State,
+                    COUNT(Yield) AS records,
+                    ROUND(AVG(Yield), 2) AS average_yield,
+                    ROUND(MIN(Yield), 2) AS minimum_yield,
+                    ROUND(MAX(Yield), 2) AS maximum_yield,
+                    COUNT(DISTINCT Crop) AS total_crops
+                FROM agricultural_records
+                WHERE Crop = %s
+                  AND State IS NOT NULL
+                GROUP BY State
+                ORDER BY State
+            """
 
-        state_stats = (
+            cursor.execute(query, (crop,))
 
-            analysis_data.groupby("State")
+        else:
 
-            .agg(
+            query = """
+                SELECT
+                    State,
+                    COUNT(Yield) AS records,
+                    ROUND(AVG(Yield), 2) AS average_yield,
+                    ROUND(MIN(Yield), 2) AS minimum_yield,
+                    ROUND(MAX(Yield), 2) AS maximum_yield,
+                    COUNT(DISTINCT Crop) AS total_crops
+                FROM agricultural_records
+                WHERE State IS NOT NULL
+                GROUP BY State
+                ORDER BY State
+            """
 
-                records=("Yield", "count"),
+            cursor.execute(query)
 
-                average_yield=("Yield", "mean"),
-
-                minimum_yield=("Yield", "min"),
-
-                maximum_yield=("Yield", "max"),
-
-                total_crops=("Crop", "nunique")
-            )
-
-            .reset_index()
-        )
-
-        state_stats = state_stats.round(2)
+        state_stats = cursor.fetchall()
 
         return {
+            "selected_crop": crop if crop else "All Crops",
 
-            "selected_crop": (
-                crop if crop else "All Crops"
-            ),
-
-            "state_performance": state_stats.to_dict(
-                orient="records"
-            )
+            "state_performance": [
+                {
+                    "State": row["State"],
+                    "records": int(row["records"]),
+                    "average_yield": float(row["average_yield"]),
+                    "minimum_yield": float(row["minimum_yield"]),
+                    "maximum_yield": float(row["maximum_yield"]),
+                    "total_crops": int(row["total_crops"])
+                }
+                for row in state_stats
+            ]
         }
 
     except Exception as error:
@@ -1212,6 +1179,13 @@ def state_performance(crop: str = None):
             detail=str(error)
         )
 
+    finally:
+
+        if cursor:
+            cursor.close()
+
+        if connection:
+            connection.close()
 
 # ==========================================
 # 18. FARMER: DISTRICT CROP AVAILABILITY
@@ -1290,20 +1264,18 @@ def get_crop_availability(
 # REGIONAL PERMUTATION IMPORTANCE
 # ==========================================
 
-@app.get("/analytics/productivity-factor-analysis")
-def productivity_factor_analysis(
+
+@app.get("/factor-analysis/options")
+def get_factor_analysis_options(
     state: str,
-    district: str = None,
-    crop: str = None,
-    season: str = None
+    district: str | None = None
 ):
+    connection = None
+    cursor = None
 
     try:
 
-        from sklearn.inspection import permutation_importance
-
-        # STEP 1: VALIDATE STATE
-
+        # Validate selected state
         matched_state = match_category(
             state,
             INDIAN_OPTIONS["states"]
@@ -1315,10 +1287,9 @@ def productivity_factor_analysis(
                 detail="Invalid state selected."
             )
 
-        # STEP 2: VALIDATE DISTRICT
-
         matched_district = None
 
+        # Validate district if provided
         if district:
 
             valid_districts = INDIAN_OPTIONS["districts"].get(
@@ -1333,259 +1304,73 @@ def productivity_factor_analysis(
             if matched_district is None:
                 raise HTTPException(
                     status_code=400,
-                    detail="Invalid district for selected state."
+                    detail="Invalid district selected."
                 )
 
-        # STEP 3: VALIDATE CROP
+        connection = get_db_connection()
+        cursor = connection.cursor()
 
-        matched_crop = None
-
-        if crop:
-
-            matched_crop = match_category(
-                crop,
-                INDIAN_OPTIONS["crops"]
-            )
-
-            if matched_crop is None:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Invalid crop selected."
-                )
-
-        # STEP 4: VALIDATE SEASON
-
-        matched_season = None
-
-        if season:
-
-            matched_season = match_category(
-                season,
-                INDIAN_OPTIONS["seasons"]
-            )
-
-            if matched_season is None:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Invalid season selected."
-                )
-
-        # STEP 5: FILTER HISTORICAL DATA
-
-        analysis_data = feature_data[
-            feature_data["State"] == matched_state
-        ].copy()
-
+        # Query crops and seasons directly from TiDB
         if matched_district:
-            analysis_data = analysis_data[
-                analysis_data["District"] == matched_district
-            ]
 
-        if matched_crop:
-            analysis_data = analysis_data[
-                analysis_data["Crop"] == matched_crop
-            ]
+            query = """
+                SELECT DISTINCT Crop, Season
+                FROM agricultural_records
+                WHERE State = %s
+                  AND District = %s
+                  AND Crop IS NOT NULL
+                  AND Season IS NOT NULL
+                ORDER BY Crop, Season
+            """
 
-        if matched_season:
-            analysis_data = analysis_data[
-                analysis_data["Season"] == matched_season
-            ]
-
-        analysis_data = analysis_data.dropna(
-            subset=MODEL_FEATURES + ["Yield"]
-        )
-
-        total_records = len(analysis_data)
-
-        if total_records == 0:
-            raise HTTPException(
-                status_code=404,
-                detail="No historical records found for these filters."
+            cursor.execute(
+                query,
+                (matched_state, matched_district)
             )
-
-        # STEP 6: SELECT THE CORRECT MODEL
-
-        if matched_crop:
-
-            if matched_crop.casefold() == str(
-                SUGARCANE_CROP
-            ).casefold():
-
-                model_groups = [
-                    ("Sugarcane Random Forest", sugarcane_model)
-                ]
-
-            else:
-
-                model_groups = [
-                    ("Other Crops Random Forest", other_crops_model)
-                ]
 
         else:
 
-            model_groups = [
-                ("Sugarcane Random Forest", sugarcane_model),
-                ("Other Crops Random Forest", other_crops_model)
-            ]
+            query = """
+                SELECT DISTINCT Crop, Season
+                FROM agricultural_records
+                WHERE State = %s
+                  AND Crop IS NOT NULL
+                  AND Season IS NOT NULL
+                ORDER BY Crop, Season
+            """
 
-        # STEP 7: CALCULATE PERMUTATION IMPORTANCE
-
-        importance_results = []
-        model_sample_counts = {}
-
-        for model_name, pipeline in model_groups:
-
-            if model_name == "Sugarcane Random Forest":
-
-                model_data = analysis_data[
-                    analysis_data["Crop"].str.casefold()
-                    == str(SUGARCANE_CROP).casefold()
-                ].copy()
-
-            else:
-
-                model_data = analysis_data[
-                    analysis_data["Crop"].str.casefold()
-                    != str(SUGARCANE_CROP).casefold()
-                ].copy()
-
-            if model_data.empty:
-                continue
-
-            # Limit the analysis to 50 records per model
-
-            sample = model_data.sample(
-                n=min(50, len(model_data)),
-                random_state=42
+            cursor.execute(
+                query,
+                (matched_state,)
             )
 
-            X_sample = sample[MODEL_FEATURES]
-            y_sample = sample["Yield"]
+        rows = cursor.fetchall()
 
-            result = permutation_importance(
-                pipeline,
-                X_sample,
-                y_sample,
-                scoring="neg_mean_absolute_error",
-                n_repeats=3,
-                random_state=42,
-                n_jobs=1
-            )
-
-            importance_results.append({
-                "model": model_name,
-                "count": len(sample),
-                "importance": result.importances_mean,
-                "std": result.importances_std
-            })
-
-            model_sample_counts[model_name] = len(sample)
-
-        if not importance_results:
-
-            raise HTTPException(
-                status_code=404,
-                detail="No records available for factor analysis."
-            )
-
-        # STEP 8: COMBINE MODEL RESULTS
-
-        total_analyzed = sum(
-            item["count"] for item in importance_results
-        )
-
-        feature_results = []
-
-        for index, feature in enumerate(MODEL_FEATURES):
-
-            weighted_importance = sum(
-                item["importance"][index] * item["count"]
-                for item in importance_results
-            ) / total_analyzed
-
-            weighted_std = sum(
-                item["std"][index] * item["count"]
-                for item in importance_results
-            ) / total_analyzed
-
-            feature_results.append({
-
-                "feature": feature,
-
-                "permutation_importance": round(
-                    float(weighted_importance), 4
-                ),
-
-                "importance_std": round(
-                    float(weighted_std), 4
-                )
-
-            })
-
-        # STEP 9: RANK FEATURES
-
-        feature_results.sort(
-            key=lambda item: item["permutation_importance"],
-            reverse=True
-        )
-
-        # STEP 10: RETURN RESULTS
+        crops = sorted(set(row[0] for row in rows))
+        seasons = sorted(set(row[1] for row in rows))
 
         return {
-
-            "success": True,
-
-            "analysis_type": "Regional Permutation Importance",
-
-            "location": {
-                "state": matched_state,
-                "district": matched_district or "All Districts"
-            },
-
-            "filters": {
-                "crop": matched_crop or "All Crops",
-                "season": matched_season or "All Seasons"
-            },
-
-            "records_matched": total_records,
-
-            "records_analyzed": total_analyzed,
-
-            "model_sample_counts": model_sample_counts,
-
-            "target_unit": "kg/ha",
-
-            "interpretation": {
-                "method": (
-                    "Increase in prediction MAE after randomly "
-                    "shuffling one feature."
-                ),
-                "positive_value": (
-                    "The model relies on this feature for prediction."
-                ),
-                "negative_value": (
-                    "Shuffling this feature improved model MAE "
-                    "on the sampled records."
-                ),
-                "warning": (
-                    "Feature importance measures model reliance, "
-                    "not real-world causation."
-                )
-            },
-
-            "feature_impacts": feature_results
-
+            "state": matched_state,
+            "district": matched_district or "All Districts",
+            "crops": crops,
+            "seasons": seasons
         }
 
     except HTTPException:
         raise
 
     except Exception as error:
-
         raise HTTPException(
             status_code=500,
-            detail=f"Productivity factor analysis failed: {str(error)}"
+            detail=str(error)
         )
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        if connection:
+            connection.close()
 
 # ==========================================
 # 20. ECONOMIST: AGRICULTURAL FORECASTING
@@ -1653,76 +1438,51 @@ def smart_advisor(
     crop: str,
     season: str
 ):
+    connection = None
+    cursor = None
 
     try:
-
         # STEP 1: VALIDATE INPUTS
-
-        matched_state = match_category(
-            state,
-            INDIAN_OPTIONS["states"]
-        )
-
+        matched_state = match_category(state, INDIAN_OPTIONS["states"])
         if matched_state is None:
-            raise HTTPException(
-                status_code=400,
-                detail="Invalid state selected."
-            )
+            raise HTTPException(status_code=400, detail="Invalid state selected.")
 
-        valid_districts = INDIAN_OPTIONS["districts"].get(
-            matched_state, []
-        )
-
-        matched_district = match_category(
-            district,
-            valid_districts
-        )
-
+        valid_districts = INDIAN_OPTIONS["districts"].get(matched_state, [])
+        matched_district = match_category(district, valid_districts)
         if matched_district is None:
-            raise HTTPException(
-                status_code=400,
-                detail="Invalid district selected."
-            )
+            raise HTTPException(status_code=400, detail="Invalid district selected.")
 
-        matched_crop = match_category(
-            crop,
-            INDIAN_OPTIONS["crops"]
-        )
-
+        matched_crop = match_category(crop, INDIAN_OPTIONS["crops"])
         if matched_crop is None:
-            raise HTTPException(
-                status_code=400,
-                detail="Invalid crop selected."
-            )
+            raise HTTPException(status_code=400, detail="Invalid crop selected.")
 
-        matched_season = match_category(
-            season,
-            INDIAN_OPTIONS["seasons"]
-        )
-
+        matched_season = match_category(season, INDIAN_OPTIONS["seasons"])
         if matched_season is None:
-            raise HTTPException(
-                status_code=400,
-                detail="Invalid season selected."
-            )
+            raise HTTPException(status_code=400, detail="Invalid season selected.")
 
-        # STEP 2: FILTER HISTORICAL RECORDS
+        # STEP 2: FETCH ONLY THE FIVE REQUIRED COLUMNS
+        connection = get_db_connection()
+        cursor = connection.cursor()
+        cursor.execute(
+            """
+            SELECT Nitrogen, Phosphorus, Potassium, Fertilizer, Pesticide
+            FROM agricultural_records
+            WHERE State = %s
+              AND District = %s
+              AND Crop = %s
+              AND Season = %s
+            """,
+            (matched_state, matched_district, matched_crop, matched_season)
+        )
+        rows = cursor.fetchall()
 
-        advisor_data = feature_data[
-            (feature_data["State"] == matched_state) &
-            (feature_data["District"] == matched_district) &
-            (feature_data["Crop"] == matched_crop) &
-            (feature_data["Season"] == matched_season)
-        ].copy()
-
-        if advisor_data.empty:
+        if not rows:
             raise HTTPException(
                 status_code=404,
                 detail="No historical records found for this selection."
             )
 
         # STEP 3: CALCULATE HISTORICAL STATISTICS
-
         features = [
             "Nitrogen",
             "Phosphorus",
@@ -1732,47 +1492,38 @@ def smart_advisor(
         ]
 
         historical_insights = {}
+        for index, column in enumerate(features):
+            values = [
+                float(row[index])
+                for row in rows
+                if row[index] is not None
+            ]
 
-        for column in features:
-
-            values = pd.to_numeric(
-                advisor_data[column],
-                errors="coerce"
-            ).dropna()
-
-            if values.empty:
+            if not values:
                 continue
 
             historical_insights[column] = {
-                "average": round(float(values.mean()), 2),
-                "median": round(float(values.median()), 2),
-                "minimum": round(float(values.min()), 2),
-                "maximum": round(float(values.max()), 2)
+                "average": round(sum(values) / len(values), 2),
+                "median": round(float(pd.Series(values).median()), 2),
+                "minimum": round(min(values), 2),
+                "maximum": round(max(values), 2)
             }
-
-        # STEP 4: RETURN ADVISOR RESULTS
 
         return {
             "success": True,
-
             "location": {
                 "state": matched_state,
                 "district": matched_district
             },
-
             "crop": matched_crop,
             "season": matched_season,
-
-            "historical_records": len(advisor_data),
-
+            "historical_records": len(rows),
             "historical_insights": historical_insights,
-
             "data_note": (
                 "These values describe historical dataset records. "
                 "Their measurement units are not documented. "
                 "They are not fertilizer or pesticide dosage recommendations."
             ),
-
             "safety_guidance": [
                 "Get your soil tested before deciding fertilizer requirements.",
                 "Consult your local agricultural extension officer.",
@@ -1782,13 +1533,16 @@ def smart_advisor(
 
     except HTTPException:
         raise
-
     except Exception as error:
         raise HTTPException(
             status_code=500,
             detail=f"Smart Advisor failed: {str(error)}"
         )
-
+    finally:
+        if cursor:
+            cursor.close()
+        if connection:
+            connection.close()
 
 
 # ==========================================
@@ -1797,57 +1551,90 @@ def smart_advisor(
 
 @app.get("/farmer/weather-insights")
 def farmer_weather_insights():
+    connection = None
+    cursor = None
 
     try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
 
-        weather_data = feature_data.copy()
-
-        weather_features = [
-            "Temperature",
-            "Rainfall",
-            "Humidity"
-        ]
+        # Overall historical weather summary, calculated in the database.
+        cursor.execute(
+            """
+            SELECT
+                COUNT(*) AS records_analyzed,
+                ROUND(AVG(Temperature), 2) AS temperature_average,
+                ROUND(MIN(Temperature), 2) AS temperature_minimum,
+                ROUND(MAX(Temperature), 2) AS temperature_maximum,
+                ROUND(AVG(Rainfall), 2) AS rainfall_average,
+                ROUND(MIN(Rainfall), 2) AS rainfall_minimum,
+                ROUND(MAX(Rainfall), 2) AS rainfall_maximum,
+                ROUND(AVG(Humidity), 2) AS humidity_average,
+                ROUND(MIN(Humidity), 2) AS humidity_minimum,
+                ROUND(MAX(Humidity), 2) AS humidity_maximum
+            FROM agricultural_records
+            """
+        )
+        summary_row = cursor.fetchone()
 
         weather_summary = {}
+        for feature, prefix in [
+            ("Temperature", "temperature"),
+            ("Rainfall", "rainfall"),
+            ("Humidity", "humidity")
+        ]:
+            average = summary_row[f"{prefix}_average"]
+            minimum = summary_row[f"{prefix}_minimum"]
+            maximum = summary_row[f"{prefix}_maximum"]
 
-        for column in weather_features:
+            if average is not None:
+                weather_summary[feature] = {
+                    "average": float(average),
+                    "minimum": float(minimum),
+                    "maximum": float(maximum)
+                }
 
-            values = pd.to_numeric(
-                weather_data[column],
-                errors="coerce"
-            ).dropna()
+        # Year-wise environmental trends, grouped by the database.
+        cursor.execute(
+            """
+            SELECT
+                Year,
+                ROUND(AVG(Temperature), 2) AS average_temperature,
+                ROUND(AVG(Rainfall), 2) AS average_rainfall,
+                ROUND(AVG(Humidity), 2) AS average_humidity,
+                COUNT(Year) AS records
+            FROM agricultural_records
+            WHERE Year IS NOT NULL
+            GROUP BY Year
+            ORDER BY Year
+            """
+        )
+        yearly_rows = cursor.fetchall()
 
-            if values.empty:
-                continue
-
-            weather_summary[column] = {
-                "average": round(float(values.mean()), 2),
-                "minimum": round(float(values.min()), 2),
-                "maximum": round(float(values.max()), 2)
-            }
-
-        # Year-wise environmental trends
-
-        yearly_data = weather_data.groupby("Year").agg(
-            average_temperature=("Temperature", "mean"),
-            average_rainfall=("Rainfall", "mean"),
-            average_humidity=("Humidity", "mean"),
-            records=("Year", "count")
-        ).reset_index()
-
-        yearly_data = yearly_data.round(2)
+        yearly_trends = []
+        for row in yearly_rows:
+            yearly_trends.append({
+                "Year": int(row["Year"]),
+                "average_temperature": (
+                    float(row["average_temperature"])
+                    if row["average_temperature"] is not None else None
+                ),
+                "average_rainfall": (
+                    float(row["average_rainfall"])
+                    if row["average_rainfall"] is not None else None
+                ),
+                "average_humidity": (
+                    float(row["average_humidity"])
+                    if row["average_humidity"] is not None else None
+                ),
+                "records": int(row["records"])
+            })
 
         return {
             "success": True,
-
-            "records_analyzed": len(weather_data),
-
+            "records_analyzed": int(summary_row["records_analyzed"]),
             "weather_summary": weather_summary,
-
-            "yearly_trends": yearly_data.to_dict(
-                orient="records"
-            ),
-
+            "yearly_trends": yearly_trends,
             "data_note": (
                 "Insights are calculated from historical "
                 "agricultural dataset records, not live weather observations."
@@ -1855,8 +1642,12 @@ def farmer_weather_insights():
         }
 
     except Exception as error:
-
         raise HTTPException(
             status_code=500,
             detail=f"Weather insights failed: {str(error)}"
         )
+    finally:
+        if cursor:
+            cursor.close()
+        if connection:
+            connection.close()
