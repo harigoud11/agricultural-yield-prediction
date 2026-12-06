@@ -701,6 +701,10 @@ print("SQL-based dropdown options generated successfully!")
 print("Total states:", len(INDIAN_OPTIONS["states"]))
 print("Total crops:", len(INDIAN_OPTIONS["crops"]))
 
+@app.get("/indian-options")
+def get_indian_options():
+    return INDIAN_OPTIONS
+
 # ==========================================
 # 14. AGRICULTURAL YIELD PREDICTION
 # ==========================================
